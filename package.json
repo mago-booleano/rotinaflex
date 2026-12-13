@@ -1,0 +1,18 @@
+{
+  "dependencies": {
+    "typescript": "^7.0.2"
+  },
+  "name": "poo---projeto-final_rotinaflex",
+  "version": "1.0.0",
+  "description": "",
+  "devDependencies": {
+  },
+  "scripts": {
+    "build": "tsc",
+    "test": "node --test"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module"
+}
