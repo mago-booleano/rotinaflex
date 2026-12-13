@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Organizador de Rotina</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 32px 20px;
+            background: #f3f6fb;
+            color: #172033;
+            font-family: Inter, "Segoe UI", Arial, sans-serif;
+        }
+
+        main {
+            max-width: 1120px;
+            margin: 0 auto;
+        }
+
+        h1, h2, h3 {
+            color: #172b4d;
+        }
+
+        h1 {
+            margin-bottom: 6px;
+            font-size: clamp(1.7rem, 4vw, 2.3rem);
+        }
+
+        .subtitulo {
+            margin-top: 0;
+            color: #64748b;
+        }
+
+        section {
+            margin: 18px 0;
+            padding: 24px;
+            border: 1px solid #e5eaf2;
+            border-radius: 16px;
+            background: white;
+            box-shadow: 0 8px 24px #172b4d0a;
+        }
+
+        .secao-titulo {
+            margin-top: 0;
+        }
+
+        .indicadores {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 14px;
+            margin: 18px 0;
+        }
+
+        .indicador {
+            padding: 18px;
+            border: 1px solid #e5eaf2;
+            border-radius: 12px;
+            background: #fbfcfe;
+        }
+
+        .indicador span {
+            display: block;
+            color: #64748b;
+            font-size: 0.9rem;
+        }
+
+        .indicador strong {
+            display: block;
+            margin: 8px 0 12px;
+            color: #172b4d;
+            font-size: 1.8rem;
+        }
+
+        .trilho {
+            height: 8px;
+            overflow: hidden;
+            border-radius: 99px;
+            background: #e8edf5;
+        }
+
+        .progresso {
+            height: 100%;
+            border-radius: inherit;
+            background: linear-gradient(90deg, #2563eb, #38bdf8);
+            transition: width 180ms ease;
+        }
+
+        .graficos {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 16px;
+            margin-top: 16px;
+        }
+
+        .grafico {
+            min-width: 0;
+            padding: 18px;
+            border: 1px solid #e5eaf2;
+            border-radius: 12px;
+            background: #fff;
+        }
+
+        .grafico h3 {
+            margin: 0 0 6px;
+            font-size: 1rem;
+        }
+
+        .grafico-ajuda {
+            margin: 0 0 18px;
+            color: #64748b;
+            font-size: 0.85rem;
+        }
+
+        .linha-grafico {
+            display: grid;
+            grid-template-columns: minmax(82px, 1fr) 3fr auto;
+            gap: 10px;
+            align-items: center;
+            margin: 13px 0;
+            font-size: 0.86rem;
+        }
+
+        .barra-fundo {
+            height: 12px;
+            overflow: hidden;
+            border-radius: 99px;
+            background: #e8edf5;
+        }
+
+        .barra-valor {
+            height: 100%;
+            min-width: 0;
+            border-radius: inherit;
+            background: #3b82f6;
+            transition: width 180ms ease;
+        }
+
+        .linha-grafico[data-tipo="Hábito"] .barra-valor {
+            background: #8b5cf6;
+        }
+
+        .linha-grafico[data-dia] .barra-valor {
+            background: #10b981;
+        }
+
+        .valor-grafico {
+            min-width: 64px;
+            color: #475569;
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .nota-metricas {
+            margin: 14px 0 0;
+            color: #64748b;
+            font-size: 0.82rem;
+        }
+
+        form, .campos-especificos {
+            display: grid;
+            gap: 12px;
+        }
+
+        label {
+            display: grid;
+            gap: 5px;
+        }
+
+        input, select, textarea, button {
+            padding: 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font: inherit;
+        }
+
+        textarea {
+            min-height: 70px;
+            resize: vertical;
+        }
+
+        button {
+            border: 0;
+            background: #2563eb;
+            color: white;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        button:hover {
+            background: #1d4ed8;
+        }
+
+        button.remover, button.cancelar {
+            background: #b91c1c;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .filtros, .acoes, .dados-atividade {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .abas-atividades {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 8px;
+            margin: 0 0 16px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .aba-atividade {
+            display: flex;
+            min-width: 0;
+            min-height: 46px;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 10px 12px;
+            border: 1px solid #cbd5e1;
+            border-bottom: 2px solid transparent;
+            border-radius: 8px 8px 0 0;
+            background: #f8fafc;
+            color: #334155;
+            text-align: left;
+        }
+
+        .aba-atividade:hover,
+        .aba-atividade[aria-selected="true"] {
+            border-color: #2563eb;
+            background: #eff6ff;
+            color: #1d4ed8;
+        }
+
+        .contador-aba {
+            display: grid;
+            min-width: 26px;
+            height: 24px;
+            place-items: center;
+            border-radius: 12px;
+            background: #e2e8f0;
+            color: #334155;
+            font-size: 0.82rem;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .aba-atividade[aria-selected="true"] .contador-aba {
+            background: #dbeafe;
+            color: #1d4ed8;
+        }
+
+        .filtros input {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .atividade {
+            margin-top: 12px;
+            padding: 14px;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+        }
+
+        .atividade h3 {
+            margin: 0 0 8px;
+        }
+
+        .etiqueta {
+            display: inline-block;
+            margin-right: 6px;
+            padding: 4px 8px;
+            border-radius: 12px;
+            background: #e2e8f0;
+            font-size: 13px;
+        }
+
+        .concluida {
+            background: #dcfce7;
+        }
+
+        .cancelada {
+            background: #fee2e2;
+        }
+
+        #mensagem {
+            min-height: 20px;
+            margin: 0;
+        }
+
+        #mensagem.erro {
+            color: #b91c1c;
+        }
+
+        #mensagem.sucesso {
+            color: #15803d;
+        }
+
+        .vazio {
+            color: #64748b;
+        }
+
+        [hidden] {
+            display: none !important;
+        }
+
+        @media (max-width: 600px) {
+            body {
+                padding: 12px;
+            }
+
+            section {
+                padding: 14px;
+            }
+
+            .indicadores, .graficos {
+                grid-template-columns: 1fr;
+            }
+
+            .linha-grafico {
+                grid-template-columns: 78px 1fr auto;
+                gap: 8px;
+            }
+
+            .abas-atividades {
+                display: flex;
+                overflow-x: auto;
+            }
+
+            .aba-atividade {
+                flex: 1 0 132px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <h1>Organizador Inteligente de Rotina</h1>
+        <p class="subtitulo">Acompanhe suas atividades, hábitos e consistência ao longo da semana.</p>
+
+        <section id="painel-progresso" aria-labelledby="titulo-progresso">
+            <h2 id="titulo-progresso" class="secao-titulo">Progresso e ritmo</h2>
+            <div class="indicadores">
+                <article class="indicador">
+                    <span>Score geral de conclusão</span>
+                    <strong id="score-geral">0%</strong>
+                    <div class="trilho" role="progressbar" aria-label="Score geral de conclusão" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                        <div id="barra-score-geral" class="progresso" style="width: 0%"></div>
+                    </div>
+                </article>
+                <article class="indicador">
+                    <span>Conclusão de hábitos</span>
+                    <strong id="score-habitos">0%</strong>
+                    <div class="trilho" role="progressbar" aria-label="Conclusão de hábitos" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                        <div id="barra-score-habitos" class="progresso" style="width: 0%"></div>
+                    </div>
+                </article>
+                <article class="indicador">
+                    <span>Conclusões nos últimos 7 dias</span>
+                    <strong id="ritmo-semanal">0</strong>
+                    <small id="media-semanal">0 por dia, em média</small>
+                </article>
+            </div>
+            <div class="graficos">
+                <article class="grafico">
+                    <h3>Progresso por tipo</h3>
+                    <p class="grafico-ajuda">Percentual concluído entre os itens não cancelados.</p>
+                    <div id="grafico-tipos" aria-live="polite"></div>
+                </article>
+                <article class="grafico">
+                    <h3>Ritmo de conclusão</h3>
+                    <p class="grafico-ajuda">Atividades e hábitos concluídos em cada um dos últimos 7 dias.</p>
+                    <div id="grafico-ritmo" aria-live="polite"></div>
+                </article>
+            </div>
+            <p class="nota-metricas">O score considera itens não cancelados. O ritmo é contabilizado a partir das conclusões feitas nesta sessão do navegador.</p>
+        </section>
+
+        <section>
+            <h2 class="secao-titulo">Cadastrar atividade</h2>
+            <form id="formulario">
+                <label for="tipo">Tipo de atividade</label>
+                <select id="tipo">
+                    <option value="unica">Atividade única</option>
+                    <option value="recorrente">Atividade recorrente</option>
+                    <option value="habito">Hábito</option>
+                </select>
+
+                <label for="titulo">Título</label>
+                <input id="titulo" required>
+
+                <label for="descricao">Descrição</label>
+                <textarea id="descricao" required></textarea>
+
+                <label for="data">Data</label>
+                <input id="data" type="date" required>
+
+                <label for="horario">Horário</label>
+                <input id="horario" type="time" required>
+
+                <label for="prioridade">Prioridade</label>
+                <select id="prioridade">
+                    <option value="0">Baixa</option>
+                    <option value="1" selected>Média</option>
+                    <option value="2">Alta</option>
+                </select>
+
+                <div id="campos-unica" class="campos-especificos">
+                    <label for="prazo">Prazo</label>
+                    <input id="prazo" type="date" required>
+                </div>
+
+                <div id="campos-recorrente" class="campos-especificos" hidden>
+                    <label for="frequencia">Frequência</label>
+                    <select id="frequencia">
+                        <option value="diaria">Diária</option>
+                        <option value="semanal">Semanal</option>
+                        <option value="mensal">Mensal</option>
+                    </select>
+                    <label for="data-final">Repetir até</label>
+                    <input id="data-final" type="date">
+                </div>
+
+                <div id="campos-habito" class="campos-especificos" hidden>
+                    <label for="meta">Meta diária</label>
+                    <input id="meta" type="number" min="1" step="1">
+                </div>
+
+                <button type="submit">Cadastrar</button>
+                <p id="mensagem" aria-live="polite"></p>
+            </form>
+        </section>
+
+        <section>
+            <h2 class="secao-titulo">Minhas atividades</h2>
+            <div class="abas-atividades" role="tablist" aria-label="Categorias de atividades">
+                <button id="aba-habitos" class="aba-atividade" type="button" role="tab" aria-selected="true" aria-controls="lista">Hábitos <span id="contagem-habitos" class="contador-aba">0</span></button>
+                <button id="aba-unicas" class="aba-atividade" type="button" role="tab" aria-selected="false" aria-controls="lista">Atividades únicas <span id="contagem-unicas" class="contador-aba">0</span></button>
+                <button id="aba-recorrentes" class="aba-atividade" type="button" role="tab" aria-selected="false" aria-controls="lista">Recorrentes <span id="contagem-recorrentes" class="contador-aba">0</span></button>
+            </div>
+            <div class="filtros">
+                <input id="busca" aria-label="Buscar nesta categoria" placeholder="Buscar por título ou descrição">
+                <select id="filtro" aria-label="Filtrar por situação">
+                    <option value="pendentes">Pendentes</option>
+                    <option value="todas">Todas</option>
+                    <option value="concluidas">Concluídas</option>
+                    <option value="canceladas">Canceladas</option>
+                </select>
+            </div>
+            <div id="lista" role="tabpanel" aria-labelledby="aba-habitos"></div>
+        </section>
+    </main>
+
+    <script src="./interface.js"></script>
+</body>
+</html>
