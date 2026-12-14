@@ -50,6 +50,8 @@ class Atividade {
             this.status = "Pendente";
             this.concluidaEm = null;
             this.reabrirHoje();
+        } else if (this.status === "Cancelada") {
+            this.status = "Pendente";
         }
     }
 
@@ -118,7 +120,9 @@ class AtividadeRecorrente extends Atividade {
 
     reabrirHoje() {
         super.reabrirHoje();
-        if (this.status === "Concluída") this.status = "Pendente";
+        if (this.status === "Concluída" || this.status === "Cancelada") {
+            this.status = "Pendente";
+        }
         this.concluidaEm = null;
     }
 
@@ -182,9 +186,12 @@ class Habito extends Atividade {
     }
 
     reabrirHoje() {
+        const concluidaHoje = this.foiConcluidaHoje();
         super.reabrirHoje();
-        if (this.sequencia > 0) this.sequencia--;
-        if (this.status === "Concluída") this.status = "Pendente";
+        if (concluidaHoje && this.sequencia > 0) this.sequencia--;
+        if (this.status === "Concluída" || this.status === "Cancelada") {
+            this.status = "Pendente";
+        }
         this.concluidaEm = null;
     }
 
@@ -241,6 +248,8 @@ function escapar(texto) {
 }
 
 const formulario = document.getElementById("formulario");
+const tituloFormulario = document.getElementById("titulo-formulario");
+const cancelarEdicao = document.getElementById("cancelar-edicao");
 const tipo = document.getElementById("tipo");
 const camposUnica = document.getElementById("campos-unica");
 const camposRecorrente = document.getElementById("campos-recorrente");
@@ -278,6 +287,7 @@ const graficoRitmo = document.getElementById("grafico-ritmo");
 
 const gerenciador = new GerenciadorRotina();
 let proximoId = 1;
+let atividadeEmEdicao = null;
 const chaveArmazenamento = "rotinaFlexAtividades";
 
 function salvarAtividades() {
@@ -586,6 +596,86 @@ function mostrarMensagem(texto, tipoMensagem) {
     mensagem.className = tipoMensagem;
 }
 
+function dataParaInput(data) {
+    const ano = data.getFullYear();
+    const mes = String(data.getMonth() + 1).padStart(2, "0");
+    const dia = String(data.getDate()).padStart(2, "0");
+    return `${ano}-${mes}-${dia}`;
+}
+
+function iniciarEdicao(atividade) {
+    atividadeEmEdicao = atividade;
+
+    if (atividade instanceof AtividadeUnica) tipo.value = "unica";
+    else if (atividade instanceof AtividadeRecorrente) tipo.value = "recorrente";
+    else tipo.value = "habito";
+
+    tipo.disabled = true;
+    document.getElementById("titulo").value = atividade.titulo;
+    document.getElementById("descricao").value = atividade.descricao;
+    document.getElementById("data").value = dataParaInput(atividade.data);
+    document.getElementById("horario").value = atividade.horario;
+    document.getElementById("prioridade").value = String(atividade.prioridade);
+
+    if (atividade instanceof AtividadeUnica) {
+        prazoInput.value = dataParaInput(atividade.prazo);
+    } else if (atividade instanceof AtividadeRecorrente) {
+        frequenciaInput.value = atividade.frequencia;
+        dataFinalInput.value = dataParaInput(atividade.dataFinal);
+    } else if (atividade instanceof Habito) {
+        metaInput.value = String(atividade.metaDiaria);
+    }
+
+    tituloFormulario.textContent = "Editar atividade";
+    formulario.querySelector('button[type="submit"]').textContent = "Salvar alterações";
+    cancelarEdicao.hidden = false;
+    atualizarCampos();
+    formulario.scrollIntoView({ behavior: "smooth", block: "start" });
+    document.getElementById("titulo").focus();
+}
+
+function encerrarEdicao() {
+    atividadeEmEdicao = null;
+    tipo.disabled = false;
+    formulario.reset();
+    tituloFormulario.textContent = "Cadastrar atividade";
+    formulario.querySelector('button[type="submit"]').textContent = "Cadastrar";
+    cancelarEdicao.hidden = true;
+    atualizarCampos();
+}
+
+function atualizarAtividadeEditada(atividade) {
+    const titulo = document.getElementById("titulo").value.trim();
+    const descricao = document.getElementById("descricao").value.trim();
+
+    if (!titulo || !descricao) {
+        throw new Error("Preencha o título e a descrição.");
+    }
+
+    atividade.titulo = titulo;
+    atividade.descricao = descricao;
+    atividade.data = criarData(document.getElementById("data").value);
+    atividade.horario = document.getElementById("horario").value;
+    atividade.prioridade = Number(document.getElementById("prioridade").value);
+
+    if (atividade instanceof AtividadeUnica) {
+        atividade.prazo = criarData(prazoInput.value);
+    } else if (atividade instanceof AtividadeRecorrente) {
+        const dataFinal = criarData(dataFinalInput.value);
+        if (dataFinal < atividade.data) {
+            throw new Error("A data final não pode ser anterior à data inicial.");
+        }
+        atividade.frequencia = frequenciaInput.value;
+        atividade.dataFinal = dataFinal;
+    } else if (atividade instanceof Habito) {
+        const metaDiaria = Number(metaInput.value);
+        if (!Number.isInteger(metaDiaria) || metaDiaria <= 0) {
+            throw new Error("A meta diária deve ser um número inteiro maior que zero.");
+        }
+        atividade.metaDiaria = metaDiaria;
+    }
+}
+
 function renderizarAtividades() {
     atualizarAbasCategorias();
     renderizarProgresso();
@@ -638,9 +728,12 @@ function renderizarAtividades() {
         const rotuloConclusao = repetivel && dataEstaNoFuturo(atividade.data)
             ? "Concluir antecipadamente"
             : repetivel ? "Concluir hoje" : "Concluir";
-        const podeReabrir = repetivel
-            ? concluidaHoje
-            : atividade.status === "Concluída";
+        const podeReabrir = atividade.status === "Cancelada"
+            || concluidaHoje
+            || atividade.status === "Concluída";
+        const rotuloReabrir = atividade.status === "Cancelada"
+            ? "Reabrir"
+            : repetivel ? "Desmarcar hoje" : "Reabrir";
         const detalhes = escapar(atividade.exibirDetalhes()).replaceAll("\n", "<br>");
 
         return `
@@ -659,9 +752,10 @@ function renderizarAtividades() {
                     <p>${detalhes}</p>
                 </details>
                 <div class="acoes">
+                    <button data-acao="editar" data-id="${atividade.id}">Editar</button>
                     <button data-acao="concluir" data-id="${atividade.id}" ${podeConcluir ? "" : "disabled"}>${rotuloConclusao}</button>
                     <button class="cancelar" data-acao="cancelar" data-id="${atividade.id}" ${atividade.status !== "Pendente" ? "disabled" : ""}>Cancelar</button>
-                    <button data-acao="reabrir" data-id="${atividade.id}" ${podeReabrir ? "" : "disabled"}>${repetivel ? "Desmarcar hoje" : "Reabrir"}</button>
+                    <button data-acao="reabrir" data-id="${atividade.id}" ${podeReabrir ? "" : "disabled"}>${rotuloReabrir}</button>
                     <button class="remover" data-acao="remover" data-id="${atividade.id}">Remover</button>
                 </div>
             </article>`;
@@ -682,6 +776,15 @@ formulario.addEventListener("submit", evento => {
     evento.preventDefault();
 
     try {
+        if (atividadeEmEdicao) {
+            atualizarAtividadeEditada(atividadeEmEdicao);
+            salvarAtividades();
+            encerrarEdicao();
+            renderizarAtividades();
+            mostrarMensagem("Atividade atualizada.", "sucesso");
+            return;
+        }
+
         const atividade = criarAtividade();
         gerenciador.adicionarAtividade(atividade);
         proximoId++;
@@ -695,6 +798,11 @@ formulario.addEventListener("submit", evento => {
     }
 });
 
+cancelarEdicao.addEventListener("click", () => {
+    encerrarEdicao();
+    mostrarMensagem("Edição cancelada.", "sucesso");
+});
+
 lista.addEventListener("click", evento => {
     const botao = evento.target.closest("button[data-acao]");
     if (!botao) return;
@@ -703,7 +811,10 @@ lista.addEventListener("click", evento => {
     if (!atividade) return;
 
     try {
-        if (botao.dataset.acao === "concluir") {
+        if (botao.dataset.acao === "editar") {
+            iniciarEdicao(atividade);
+            return;
+        } else if (botao.dataset.acao === "concluir") {
             atividade.concluir();
             if (atividade instanceof Habito || atividade instanceof AtividadeRecorrente) {
                 atividade.status = "Concluída";
@@ -712,7 +823,9 @@ lista.addEventListener("click", evento => {
         } else if (botao.dataset.acao === "cancelar") {
             atividade.cancelar();
         } else if (botao.dataset.acao === "reabrir") {
-            if (atividade instanceof Habito || atividade instanceof AtividadeRecorrente) {
+            if (atividade.status === "Cancelada") {
+                atividade.reabrir();
+            } else if (atividade instanceof Habito || atividade instanceof AtividadeRecorrente) {
                 atividade.reabrirHoje();
                 removerProximaOcorrencia(atividade);
             } else {

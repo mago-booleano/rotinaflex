@@ -44,10 +44,11 @@ export class Habito extends Atividade {
     }
     desmarcarHoje() {
         const hoje = new Date();
+        const concluidoHoje = this.foiConcluidoHoje();
         this.historicoConclusoes = this.historicoConclusoes.filter(data => data.getFullYear() !== hoje.getFullYear()
             || data.getMonth() !== hoje.getMonth()
             || data.getDate() !== hoje.getDate());
-        if (this.sequencia > 0)
+        if (concluidoHoje && this.sequencia > 0)
             this.sequencia--;
     }
     // Apresenta os dados comuns e as informações específicas do hábito.

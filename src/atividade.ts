@@ -79,7 +79,10 @@ export abstract class Atividade {
 
     // Retorna uma atividade concluída ao estado pendente.
     public reabrir(): void {
-        if (this.statusAtividade === Status.CONCLUIDA) {
+        if (
+            this.statusAtividade === Status.CONCLUIDA
+            || this.statusAtividade === Status.CANCELADA
+        ) {
             this.statusAtividade = Status.PENDENTE;
             const hoje = new Date();
             this.historicoConclusoes = this.historicoConclusoes.filter(data =>

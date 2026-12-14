@@ -386,7 +386,7 @@
         </section>
 
         <section>
-            <h2 class="secao-titulo">Cadastrar atividade</h2>
+            <h2 id="titulo-formulario" class="secao-titulo">Cadastrar atividade</h2>
             <form id="formulario">
                 <label for="tipo">Tipo de atividade</label>
                 <select id="tipo">
@@ -435,7 +435,10 @@
                     <input id="meta" type="number" min="1" step="1">
                 </div>
 
-                <button type="submit">Cadastrar</button>
+                <div class="acoes">
+                    <button type="submit">Cadastrar</button>
+                    <button id="cancelar-edicao" type="button" class="cancelar" hidden>Cancelar edição</button>
+                </div>
                 <p id="mensagem" aria-live="polite"></p>
             </form>
         </section>
